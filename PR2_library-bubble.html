@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Book Library - Моя библиотека</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { 
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh; padding: 20px;
+        }
+        .container { 
+            max-width: 900px; margin: 0 auto; 
+            background: white; border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1); overflow: hidden;
+        }
+        .header { 
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            color: white; padding: 40px; text-align: center; 
+        }
+        .header h1 { font-size: 2.8em; margin-bottom: 10px; }
+        .books-section { padding: 40px; }
+        .books-grid { display: flex; flex-direction: column; gap: 20px; }
+        
+        .book-card { 
+            display: flex; align-items: center; padding: 25px; 
+            border: 2px solid #e1e8ed; border-radius: 15px;
+            transition: all 0.3s ease; position: relative;
+        }
+        .book-card:hover { box-shadow: 0 10px 25px rgba(0,0,0,0.15); }
+        .book-card.read { 
+            opacity: 0.7; background: #f8f9fa; 
+            text-decoration: line-through;
+        }
+        .book-info { flex: 1; }
+        .book-title { font-size: 1.4em; font-weight: bold; color: #2c3e50; }
+        .book-author { color: #7f8c8d; margin-top: 5px; font-size: 1.1em; }
+        .book-date { color: #95a5a6; font-size: 0.9em; margin-top: 3px; }
+        
+        .book-actions { display: flex; align-items: center; gap: 15px; }
+        .read-checkbox { 
+            transform: scale(1.6); accent-color: #4facfe; 
+            margin-right: 20px; cursor: pointer;
+        }
+        .delete-btn { 
+            background: #e74c3c; color: white; border: none;
+            padding: 12px 24px; border-radius: 25px; cursor: pointer;
+            font-weight: bold; transition: all 0.3s ease;
+        }
+        .delete-btn:hover { background: #c0392b; transform: translateY(-2px); }
+        
+        .add-form { 
+            background: #f8f9fa; padding: 30px; border-radius: 15px; 
+            margin-top: 40px; border: 2px dashed #dee2e6;
+        }
+        .form-row { display: grid; grid-template-columns: 2fr 2fr 1fr; gap: 20px; }
+        .form-group { margin-bottom: 25px; }
+        .form-group label { 
+            display: block; margin-bottom: 8px; font-weight: bold; 
+            color: #2c3e50; font-size: 1.1em;
+        }
+        .form-group input { 
+            width: 100%; padding: 18px; border: 2px solid #e1e8ed; 
+            border-radius: 12px; font-size: 16px; transition: all 0.3s ease;
+        }
+        .form-group input:focus { 
+            outline: none; border-color: #4facfe; box-shadow: 0 0 0 3px rgba(79,172,254,0.1);
+        }
+        .add-btn { 
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            color: white; border: none; padding: 20px 50px; 
+            border-radius: 30px; font-size: 18px; font-weight: bold; 
+            cursor: pointer; width: 100%; grid-column: 1/-1;
+            transition: all 0.3s ease;
+        }
+        .add-btn:hover { 
+            transform: translateY(-3px); box-shadow: 0 15px 30px rgba(79,172,254,0.4);
+        }
+        .empty-state { 
+            text-align: center; color: #7f8c8d; padding: 60px 40px; 
+            font-style: italic; border: 2px dashed #dee2e6; 
+            border-radius: 15px; background: #f8f9fa;
+        }
+        .status { margin-top: 20px; padding: 15px; border-radius: 10px; }
+        .success { background: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
+        .user-info { 
+            position: absolute; top: 20px; right: 20px; 
+            background: rgba(255,255,255,0.9); padding: 10px 20px; 
+            border-radius: 20px; font-size: 0.9em; color: #2c3e50;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="user-info">
+            👤 Current User: user1 (API Key: user1)
+        </div>
+        
+        <div class="header">
+            <h1>📚 Моя библиотека</h1>
+            <p>Privacy: Только для Current User • LocalStorage синхронизация</p>
+        </div>
+        
+        <div class="books-section">
+            <div class="books-grid" id="booksList">
+                <!-- Динамические книги из localStorage -->
+            </div>
+
+            <!-- Форма добавления (Add Book → Create new Book) -->
+            <div class="add-form">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="bookTitle">Название книги</label>
+                        <input type="text" id="bookTitle" placeholder="Война и мир...">
+                    </div>
+                    <div class="form-group">
+                        <label for="bookAuthor">Автор</label>
+                        <input type="text" id="bookAuthor" placeholder="Л.Н. Толстой">
+                    </div>
+                </div>
+                <button class="add-btn" onclick="addBook()">
+                    📚 Добавить книгу (Create new Book)
+                </button>
+                <div id="status" class="status" style="display: none;"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Имитация Current User (Privacy: user = Current User)
+        const CURRENT_USER = 'user1';
+        let books = JSON.parse(localStorage.getItem(`books_${CURRENT_USER}`)) || [];
+        let nextId = books.length > 0 ? Math.max(...books.map(b => b.id)) + 1 : 1;
+
+        function saveBooks() {
+            localStorage.setItem(`books_${CURRENT_USER}`, JSON.stringify(books));
+        }
+
+        function renderBooks() {
+            const container = document.getElementById('booksList');
+            if (books.length === 0) {
+                container.innerHTML = `
+                    <div class="empty-state">
+                        <h3>📖 Пока пусто</h3>
+                        <p>Добавьте первую книгу в свою библиотеку</p>
+                    </div>
+                `;
+                return;
+            }
+            
+            container.innerHTML = books.map(book => `
+                <div class="book-card ${book.read ? 'read' : ''}" data-id="${book.id}">
+                    <input type="checkbox" class="read-checkbox" 
+                           ${book.read ? 'checked' : ''} 
+                           onchange="toggleRead(${book.id})">
+                    <div class="book-info">
+                        <div class="book-title">${book.title}</div>
+                        <div class="book-author">${book.author}</div>
+                        <div class="book-date">Добавлена: ${new Date(book.createdAt).toLocaleDateString()}</div>
+                    </div>
+                    <div class="book-actions">
+                        <button class="delete-btn" onclick="deleteBook(${book.id})">
+                            🗑️ Удалить (Delete Book)
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // WORKFLOW 1: Add Book → Create new Book
+        function addBook() {
+            const title = document.getElementById('bookTitle').value.trim();
+            const author = document.getElementById('bookAuthor').value.trim();
+            
+            if (!title || !author || title.length > 100) {
+                showStatus('Заполните название (1-100 символов) и автора', 'error');
+                return;
+            }
+            
+            const newBook = {
+                id: nextId++,
+                title,
+                author,
+                read: false,
+                createdAt: new Date().toISOString(),
+                user: CURRENT_USER // Privacy constraint
+            };
+            
+            books.unshift(newBook); // Добавляем в начало
+            saveBooks();
+            renderBooks();
+            
+            // Reset inputs
+            document.getElementById('bookTitle').value = '';
+            document.getElementById('bookAuthor').value = '';
+            
+            showStatus(`Книга "${title}" добавлена!`, 'success');
+        }
+
+        // WORKFLOW 2: Toggle → Update Book.read
+        function toggleRead(id) {
+            const book = books.find(b => b.id === id);
+            if (book) {
+                book.read = !book.read;
+                saveBooks();
+                renderBooks();
+                showStatus(`Книга "${book.title}" отмечена как ${book.read ? 'прочитанная' : 'непрочитанная'}`, 'success');
+            }
+        }
+
+        // WORKFLOW 3: Delete → Delete Book
+        function deleteBook(id) {
+            if (confirm('Удалить книгу?')) {
+                books = books.filter(b => b.id !== id);
+                saveBooks();
+                renderBooks();
+                showStatus('Книга удалена', 'success');
+            }
+        }
+
+        function showStatus(message, type) {
+            const status = document.getElementById('status');
+            status.textContent = message;
+            status.className = `status ${type}`;
+            status.style.display = 'block';
+            setTimeout(() => {
+                status.style.display = 'none';
+            }, 3000);
+        }
+
+        // Инициализация
+        renderBooks();
+
+        // Privacy: только для Current User
+        console.log(`Загружены книги пользователя: ${CURRENT_USER}`);
+        console.log('Data source constraint: user = Current User');
+    </script>
+</body>
+</html>
